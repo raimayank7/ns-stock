@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   var $ = NS.$, $$ = NS.$$, esc = NS.esc, num = NS.num, r2 = NS.r2, money = NS.money, qty = NS.qty, K = NSStock, t = NSB.t, key = NSB.key;
-  var SECS = ['home', 'item', 'ledger', 'move', 'entries', 'low', 'reorder'], cur = 'home', arg = '', q = '', filt = 'all';
+  var SECS = ['home', 'item', 'ledger', 'move', 'entries', 'low', 'reorder', 'files'], cur = 'home', arg = '', q = '', filt = 'all';
   var GM = null, SET = {};   /* data home meta 'groups' and 'settings' */
   var SV = kept('ns-stock-sv', { g: '', flat: false, shut: {} }), LV = kept('ns-stock-lv', { scope: 'item', k: '', g: '', gd: '*', vt: '' }), MV = kept('ns-stock-mv', { days: 90, f: 'all' });
   var REASONS = ['damage', 'own', 'sample', 'gift', 'lost', 'expired', 'short', 'found', 'extra'];
@@ -22,14 +22,19 @@
     cur = SECS.indexOf(p[0]) >= 0 ? p[0] : 'home'; arg = p.slice(1).join('/');
     show(true);
   }
+  /* From your file (stkfiles.js, byof2-stock 28 Nov 2026): a stock export from Tally, Busy or Excel valued FIFO and average, no business
+     needed; also the home page when no business is saved yet (a visitor who keeps stock in other software) */
+  function files(focus) { NSB.navMark('files'); var pane = $('[data-pane]'); NSB.modeLine(); NSStkFiles.show(pane); if (focus) NSB.focusH2(pane); }
   function show(focus) {
+    if (cur === 'files' && window.NSStkFiles) return Promise.resolve(files(focus));
     NSB.navMark(cur === 'item' ? 'home' : cur);
     return Promise.all([NSB.load(), NSStore.meta('groups').catch(function () {}), NSStore.meta('settings').catch(function () {}), NSStore.meta('units').catch(function () {})]).then(function (r) {
       GM = r[1] || null; SET = NS.cfgFor(r[2] || {}, NSB.biz());   /* this business's godowns and settings */
       if (window.NSMfg && NSMfg.setUnits) NSMfg.setUnits(r[3] || []);   /* I-3: the unit master's conversions */
       var pane = $('[data-pane]');
       NSB.modeLine();
-      if (!NSB.biz()) { pane.innerHTML = NSB.noBiz(); return; }
+      if (cur === 'files' && window.NSStkFiles) return;   /* the visitor went to the file screen while the books were loading */
+      if (!NSB.biz()) { if (window.NSStkFiles && cur === 'home') { files(focus); return; } pane.innerHTML = NSB.noBiz(); return; }
       pane.innerHTML = NSB.bizBar() + ({ home: homeHtml, item: itemHtml, ledger: ledgerHtml, move: moveHtml, entries: entriesHtml, low: lowHtml, reorder: reorderHtml })[cur]();
       wire(pane);
       if (focus) NSB.focusH2(pane);
@@ -665,7 +670,7 @@
     $$('[data-sec]').forEach(function (b) { b.addEventListener('click', function () { q = ''; filt = 'all'; }); });
     document.addEventListener('ns-lang', function () { show(); });
     NSStore.ready().then(route).then(function () { NSStore.persist().catch(function () {}); });
-    window.addEventListener('focus', function () { var dl = $('#sb-form'); if (!dl || !dl.open) show(); });   /* bills made in another tab show up when you come back */
+    window.addEventListener('focus', function () { var dl = $('#sb-form'); if (cur !== 'files' && (!dl || !dl.open)) show(); });   /* bills made in another tab show up when you come back */
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
