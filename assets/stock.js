@@ -19,7 +19,7 @@
 
   function route() {
     var h = decodeURIComponent(location.hash.slice(1)), p = h.split('/');
-    cur = SECS.indexOf(p[0]) >= 0 ? p[0] : 'home'; arg = p.slice(1).join('/');
+    cur = SECS.indexOf(p[0]) >= 0 && !(p[0] === 'files' && document.documentElement.classList.contains('in-app')) ? p[0] : 'home';   /* inside NSBiz: no file screen */ arg = p.slice(1).join('/');
     show(true);
   }
   /* From your file (stkfiles.js, byof2-stock 28 Nov 2026): a stock export from Tally, Busy or Excel valued FIFO and average, no business
