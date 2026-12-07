@@ -572,7 +572,7 @@
       if (!sug) c.pop();
       return '<table class="tbl"><thead><tr>' + c.map(function (h, i) { return '<th class="' + (i ? 'n' : 'l') + '">' + esc(h) + '</th>'; }).join('') + (en ? '' : '<th></th>') + '</tr></thead><tbody>' + list.map(function (r) {
         return '<tr><th scope="row" class="l">' + (en ? esc(r.name) : '<a href="#item/' + encodeURIComponent(r.k) + '">' + esc(r.name) + '</a>') + '</th><td class="n">' + qty(r.have) + ' ' + esc(r.unit) + '</td><td class="n">' + (r.po ? qty(r.po) : '—') + '</td><td class="n">' + (r.so ? qty(r.so) : '—') + '</td>' +
-          '<td class="n' + (r.projected < 0 ? ' cl neg' : '') + '">' + qty(r.projected) + '</td><td class="n">' + (r.min ? qty(r.min) : '—') + '</td>' + (sug ? '<td class="n"><b>' + qty(r.suggest) + '</b> ' + esc(r.unit) + '</td>' : '') +
+          '<td class="n' + (r.projected < 0 ? ' cl neg' : '') + '">' + qty(r.projected) + '</td><td class="n">' + (r.min ? qty(r.min) : '—') + '</td>' + (sug ? '<td class="n">' + (en ? '<b>' + qty(r.suggest) + '</b>' : '<input class="ro-q" type="number" min="0" step="any" inputmode="decimal" data-roq="' + esc(r.k) + '" value="' + esc(String(r.suggest)) + '" aria-label="' + esc(t('sg.c_sug') + ': ' + r.name) + '">') + ' ' + esc(r.unit) + '</td>' : '') +
           (en ? '' : '<td><button type="button" class="btn sm" data-ro="' + esc(r.k) + '">' + esc(t('sg.roset')) + '</button></td>') + '</tr>';
       }).join('') + '</tbody></table>';
     }
@@ -587,6 +587,7 @@
   /* the purchase order maker opens with this supplier and the suggested lines (meta 'handoff', read once by docs.js ?hand=1) */
   function makePo(sp) {
     var R = K.reorder(D(), items(), NSB.bizName(), NS.today()).filter(function (r) { return r.due && (r.supplier || '') === sp; });
+    R = R.map(function (r) { var inp = document.querySelector('[data-pane] ' + '[data-roq="' + (window.CSS && CSS.escape ? CSS.escape(r.k) : r.k) + '"]'), q = inp ? num(inp.value) : r.suggest; return Object.assign({}, r, { suggest: q > 0 ? q : 0 }); }).filter(function (r) { return r.suggest > 0; });   /* the person may change the quantities first */
     if (!R.length) return;
     var P = (NSB.data().party || []).filter(function (x) { return key(x.name) === key(sp); })[0] || {};
     var h = { type: 'po', t: Date.now(), seller: NSB.sellerCopy(), buyer: sp ? { name: P.name || sp, addr: P.addr || '', city: P.city || '', pin: P.pin || '', state: P.state || '', gstin: P.gstin || '', phone: P.phone || '' } : null,
